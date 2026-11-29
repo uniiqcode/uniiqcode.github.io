@@ -57,15 +57,18 @@
     font-variant-numeric: tabular-nums;
   }
   main { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; }
   /* ページの題名。書体・大きさ・字間はゲームのメニュー(games/index.html の h1)にそろえる。
      大きさは niisan の指定で、ゲーム(30px)より少し小さい26px(2026年11月) */
   header h1 { margin: 0; flex: none; font-size: 26px; letter-spacing: 0.08em; line-height: 1.1;
               font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; }
   @media (max-width: 380px) { header h1 { font-size: 22px; } .rainstart .big { font-size: 19px; } }
-  header .where { flex: 1; min-width: 0; }
-  /* 住所は題名の右の狭い場所に入るので、2行まで折り返す(それ以上は…で省く) */
-  header .place { font-size: 1.1rem; font-weight: 700; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; }
+  /* 1行目: 題名・i・「更新」。題名が伸びて、i と「更新」を右に寄せる */
+  header h1 { flex: 1 1 auto; }
+  /* 2行目: 住所。niisan の指定で、題名の下に少し控えめな字で1行(2026-11-30)。長い時は…で省く */
+  header .where { order: 3; flex: 1 1 100%; min-width: 0; }
+  header .place { font-size: .95rem; font-weight: 400; color: var(--sub); line-height: 1.4;
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   header .meta { font-size: .78rem; color: var(--sub); }
   button {
     font: inherit; font-size: .9rem; color: var(--accent); background: var(--card);
