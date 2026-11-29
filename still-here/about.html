@@ -51,7 +51,15 @@
   .lead { color: var(--sub); margin: 0 0 1.6em; }
   h2 { font-size: 1.15em; font-weight: normal; letter-spacing: 0.05em; margin: 2.2em 0 0.6em; padding-bottom: 0.3em; border-bottom: 1px solid var(--line); }
   p { margin: 0 0 0.8em; }
-  ul { margin: 0 0 0.8em; padding-left: 1.3em; }
+  ul, ol { margin: 0 0 0.8em; padding-left: 1.3em; }
+  h3 { font-size: 1em; font-weight: normal; margin: 1.2em 0 0.3em; }
+  .url-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.6em 0 0.2em;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .url-box code { flex: 1 1 12em; font-family: inherit; font-size: 0.95em; word-break: break-all;
+    -webkit-user-select: all; user-select: all; }
+  .url-box button { font: inherit; font-size: 0.9em; color: var(--bg); background: var(--fg); border: 0;
+    border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+  #copy-msg:empty { display: none; }
   li { margin-bottom: 0.3em; }
   a { color: inherit; text-underline-offset: 0.2em; }
   table { border-collapse: collapse; width: 100%; margin: 0.4em 0 1em; font-size: 0.95em; }
@@ -65,7 +73,30 @@
 <main>
   <a class="back" href="./">← Still Here にもどる</a>
   <h1><img src="icons/icon-192.png" alt="" width="56" height="56">Still Here について</h1>
-  <p class="lead">眠っている古いスマホを、置きっぱなしの時計・雨予報・ラジオにするアプリです。無料で、登録もいりません。</p>
+  <p class="lead">眠っている古いスマホを、置きっぱなしの時計・雨予報・ラジオにするアプリです。無料で、登録もいりません。もちろん今使っているスマホでも楽しめます。</p>
+
+  <h2 id="home">ホーム画面に追加する</h2>
+  <p>ホーム画面に追加すると、アプリのようにアイコンから開けて、画面いっぱいに表示されます。</p>
+  <p><strong>LINE などのアプリの中で開いた時は、その画面からは追加できません。</strong>下の URL をコピーしてから、iPhone は <strong>Safari</strong>、Android は <strong>Chrome</strong> を直接開き、URL の欄に貼り付けて開いてください。</p>
+  <div class="url-box">
+    <code id="app-url">https://uniiqcode.com/still-here/</code>
+    <button type="button" id="copy-url">URLをコピー</button>
+  </div>
+  <p class="note" id="copy-msg" aria-live="polite"></p>
+  <h3>iPhone（Safari）</h3>
+  <ol>
+    <li>Safari を開き、URL の欄を押して、コピーした URL を貼り付けて開く</li>
+    <li>共有ボタン（四角から上向きの矢印）を押す。見当たらない時は、URL の欄の横の「…」を押すと出ます</li>
+    <li>下にずらして「ホーム画面に追加」を押す</li>
+    <li>右上の「追加」を押す</li>
+  </ol>
+  <h3>Android（Chrome）</h3>
+  <ol>
+    <li>Chrome を開き、画面の上の URL の欄を押して、コピーした URL を貼り付けて開く</li>
+    <li>右上の「︙」（点が3つ）を押す</li>
+    <li>「ホーム画面に追加」を押す（「アプリをインストール」と出ることもあります）</li>
+    <li>「追加」（または「インストール」）を押す</li>
+  </ol>
 
   <h2 id="privacy">位置情報とプライバシー</h2>
   <p>雨予報と日の出・日の入りを出すためだけに、位置情報を使います。</p>
@@ -108,17 +139,32 @@
     <li><strong>画面の点けっぱなし</strong>: 端末の「自動ロック」を「なし」にすると、画面が消えずに使えます。焼き付きを防ぐため、表示は1時間ごとに少しずつ位置を変えています。</li>
   </ul>
 
-  <h2>ホーム画面に追加</h2>
-  <ul>
-    <li>iPhone: Safari で開き、共有ボタン（□に↑）→「ホーム画面に追加」</li>
-    <li>Android: Chrome で開き、右上の︙ →「ホーム画面に追加」（または「アプリをインストール」）</li>
-  </ul>
-  <p class="note">LINE や Facebook のアプリの中で開いた時は追加できません。Safari や Chrome で開き直してください。</p>
-
   <footer>
     作者: <a href="https://uniiqcode.com/">uniiqcode</a>
   </footer>
 </main>
+<script>
+// 「URLをコピー」: 使えない端末では URL を選んだ状態にして、長押しでコピーしてもらう
+(function () {
+  var btn = document.getElementById('copy-url'), url = document.getElementById('app-url'), msg = document.getElementById('copy-msg');
+  if (!btn) return;
+  function done(ok) {
+    msg.textContent = ok ? 'コピーしました。Safari か Chrome の URL の欄に貼り付けてください。' : 'コピーできませんでした。URL を長押ししてコピーしてください。';
+  }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(url);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    done(ok);
+  }
+  btn.addEventListener('click', function () {
+    var text = url.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
 <!-- 右上の i: ホーム画面に追加する方法(uniiqcode のアプリ共通、assets/home-guide.js) -->
 <script src="../assets/home-guide.js" data-app="Still Here" data-url="https://uniiqcode.com/still-here/" defer></script>
 </body>
