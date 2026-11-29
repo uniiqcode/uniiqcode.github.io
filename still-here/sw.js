@@ -24,7 +24,7 @@ const CACHE_PREFIX = 'uniiqcode-still-here-';
 // v15→v16(2026年11月): 画面の高さを実際に見えている高さにした(iPhone の Safari で局の名前が下で切れるため)。
 // v16→v17(2026年11月): アイコンを画面に合わせたシンプルな線画にした。
 // v17→v18(2026年11月): about.html の右上に i(ホーム画面に追加する方法)を足したため。
-const CACHE_NAME = CACHE_PREFIX + 'v18';
+const CACHE_NAME = CACHE_PREFIX + 'v19';
 
 const APP_SHELL = [
   './', 'index.html', 'about.html', 'app.js', 'manifest.json',
