@@ -1,6 +1,6 @@
 // 居酒屋メニューの翻訳(docs/izakaya-menu.md)
-import { buildPrompt } from './prompt.js?v=1';
-import { UI } from './i18n.js?v=2';
+import { buildPrompt } from './prompt.js?v=2';
+import { UI } from './i18n.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const MAX_EDGE = 2400; // 手書きの小さい字が読める大きさを保ちつつ、送る容量を抑える
@@ -20,13 +20,14 @@ const TARGETS = [
   ['it', 'Italiano', 'Italian'],
   ['pt', 'Português', 'Portuguese'],
   ['ru', 'Русский', 'Russian'],
+  ['ja', '日本語', 'Japanese'], // お店の人の確認用。最初から選ばれることはない
 ];
 // 選べるAI。共有先はページから指定できないので、案内の文言と「開く」ボタンの行き先に使う
 const AI = {
   chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/' },
   gemini: { name: 'Gemini', url: 'https://gemini.google.com/app' },
 };
-const englishName = { ja: 'Japanese' };
+const englishName = {};
 
 // 端末の言語コードを、このページで使うコードにそろえる(zh-TW → zh-Hant など)
 function normalize(tag) {
@@ -38,7 +39,7 @@ function normalize(tag) {
 const device = normalize((navigator.languages && navigator.languages[0]) || navigator.language);
 
 // 一覧に無い言語のスマホなら、その言語を足す
-if (device !== 'ja' && !TARGETS.some(([c]) => c === device)) {
+if (!TARGETS.some(([c]) => c === device)) {
   try {
     const en = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(device);
     const own = new Intl.DisplayNames([device], { type: 'language' }).of(device);
@@ -58,12 +59,20 @@ let photoUrl = '';
 let statusKey = '';
 
 const has = (code) => TARGETS.some(([c]) => c === code);
+// その言語のスマホで最初に選ぶ画像の言語。日本語のスマホは英語にする
+const firstTarget = (code) => (code !== 'ja' && has(code) ? code : 'en');
 const ai = () => AI[document.querySelector('[name=ai]:checked').value];
 const t = (key) => UI[ui][key].replaceAll('{ai}', ai().name);
 const prompt = () => {
   // 画面が英語でも、スマホの言語が分かっていれば報告はその言語で書かせる
   const report = ui === 'en' && has(device) ? device : ui;
-  return buildPrompt(englishName[$('target').value], englishName[report]);
+  const target = $('target').value;
+  return buildPrompt({
+    target: englishName[target],
+    report: englishName[report],
+    notice: UI[target]?.notice,
+    staff: $('staff').checked,
+  });
 };
 
 function setStatus(key) {
@@ -76,6 +85,8 @@ function render() {
   document.title = `${t('title')}｜Uniiqcode`;
   $('uiLang').value = ui;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  $('target').querySelector('[value=ja]').textContent = t('targetJa');
+  $('staffRow').hidden = $('target').value === 'ja'; // 日本語だけを作る時は要らない
   $('open').href = ai().url;
   setStatus(statusKey);
 }
@@ -169,10 +180,10 @@ document.querySelectorAll('[name=ai]').forEach((el) => el.addEventListener('chan
   statusKey = '';
   render();
 }));
-$('target').addEventListener('change', () => { targetChosen = true; });
+$('target').addEventListener('change', () => { targetChosen = true; render(); });
 $('uiLang').addEventListener('change', (e) => {
   ui = e.target.value;
-  if (!targetChosen && has(ui)) $('target').value = ui;
+  if (!targetChosen) $('target').value = firstTarget(ui);
   render();
 });
 
@@ -180,5 +191,5 @@ try { // 前に選んだAIに戻す
   const saved = localStorage.getItem('izakaya-menu-ai');
   if (AI[saved]) document.querySelector(`[name=ai][value=${saved}]`).checked = true;
 } catch { /* 覚えられない設定なら ChatGPT から始める */ }
-$('target').value = has(device) ? device : 'en'; // 日本語のスマホは英語から始める
+$('target').value = firstTarget(device);
 render();
