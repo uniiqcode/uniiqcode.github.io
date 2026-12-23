@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Izakaya Menu Translator｜居酒屋メニューの翻訳</title>
+<meta name="description" content="Photograph a Japanese izakaya menu and get menu images in your language, made by your own AI app such as ChatGPT. The original Japanese stays, so you can point to order. 居酒屋のメニューを撮って、外国語のメニュー画像にする無料のウェブアプリ。">
+<link rel="canonical" href="https://uniiqcode.com/izakaya-menu/">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="application-name" content="Izakaya Menu">
+<meta name="apple-mobile-web-app-title" content="Izakaya Menu">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Uniiqcode">
+<meta property="og:title" content="Izakaya Menu Translator｜居酒屋メニューの翻訳">
+<meta property="og:description" content="Photograph a Japanese izakaya menu and get menu images in your language, made by your own AI app such as ChatGPT. The original Japanese stays, so you can point to order. 居酒屋のメニューを撮って、外国語のメニュー画像にする無料のウェブアプリ。">
+<meta property="og:url" content="https://uniiqcode.com/izakaya-menu/">
+<meta property="og:image" content="https://uniiqcode.com/izakaya-menu/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Izakaya Menu Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Izakaya Menu Translator｜居酒屋メニューの翻訳">
+<meta name="twitter:description" content="Photograph a Japanese izakaya menu and get menu images in your language, made by your own AI app such as ChatGPT. The original Japanese stays, so you can point to order. 居酒屋のメニューを撮って、外国語のメニュー画像にする無料のウェブアプリ。">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Izakaya Menu Translator", "alternateName": "居酒屋メニューの翻訳", "url": "https://uniiqcode.com/izakaya-menu/", "description": "Photograph a Japanese izakaya menu and get menu images in your language, made by your own AI app such as ChatGPT. The original Japanese stays, so you can point to order. 居酒屋のメニューを撮って、外国語のメニュー画像にする無料のウェブアプリ。", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (Web browser)", "inLanguage": ["en", "zh-Hans", "zh-Hant", "ko", "ja"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}, "isPartOf": {"@type": "WebSite", "name": "Uniiqcode", "url": "https://uniiqcode.com/"}}</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FBF7F0">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<!--
+  menu/index.html: 居酒屋メニューの翻訳(docs/izakaya-menu.md)
+  撮影 → 縮小 → 端末の共有画面(Web Share API)でChatGPTなどのAIアプリへ渡す。
+  写真もプロンプトもこのサイトには送らない(サーバーも無い)。
+-->
+<header>
+  <label class="ui-lang"><span aria-hidden="true">🌐</span>
+    <select id="uiLang" aria-label="Language"></select>
+  </label>
+</header>
+<main>
+  <h1 data-t="title">Izakaya Menu Translator</h1>
+  <p class="lead" data-t="lead">Photograph a Japanese menu and turn it into menu images in your language, using your own AI app.</p>
+
+  <section>
+    <label for="target" class="step" data-t="target">1. Language of the images</label>
+    <select id="target"></select>
+  </section>
+
+  <section>
+    <p class="step" data-t="photo">2. Photograph the menu</p>
+    <img id="preview" alt="" hidden>
+    <div class="row">
+      <label class="btn"><span data-t="camera">Open camera</span>
+        <input id="camera" type="file" accept="image/*" capture="environment"></label>
+      <label class="btn sub"><span data-t="album">Choose a photo</span>
+        <input id="album" type="file" accept="image/*"></label>
+    </div>
+  </section>
+
+  <section>
+    <p class="step" data-t="send">3. Send it to your AI app</p>
+    <button id="share" class="btn main" disabled data-t="shareBtn">Share photo and instructions</button>
+    <p id="status" role="status"></p>
+    <p class="hint" data-t="pasteHint">Choose ChatGPT (or another AI app) and press send. If only the photo arrives, paste: the instructions are already copied.</p>
+    <div class="row">
+      <button id="copy" class="btn sub" data-t="copyBtn">Copy instructions</button>
+      <a id="save" class="btn sub" download="menu.jpg" hidden data-t="saveBtn">Save photo</a>
+    </div>
+  </section>
+
+  <ul class="notes">
+    <li data-t="noteNeed">You need an AI app that can create images. Its own limits and fees apply.</li>
+    <li data-t="noteAllergy">AI can make mistakes. If you have allergies or dietary restrictions, always ask the staff.</li>
+    <li data-t="notePrivacy">Your photo is not sent to this site. It goes only to the app you choose.</li>
+  </ul>
+</main>
+<script type="module" src="app.js?v=1"></script>
+<!-- 右上の i: ホーム画面に追加する方法(uniiqcode のアプリ共通、assets/home-guide.js)。
+     言葉は app.js が決めた <html lang> から選ばれるので、app.js の後に置く -->
+<script src="../assets/home-guide.js" data-app="Izakaya Menu" data-url="https://uniiqcode.com/izakaya-menu/" data-target="header" defer></script>
+</body>
+</html>

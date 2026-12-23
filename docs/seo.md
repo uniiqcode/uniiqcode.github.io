@@ -16,6 +16,7 @@
 | 蘇州 | `https://uniiqcode.com/games/suzhou/` | 蘇州｜無料・広告なしの麻雀牌パズル | 同上 |
 | ここの天気 | `https://uniiqcode.com/weather/` | ここの天気｜今いる場所の雨と気温 | `WebApplication`（UtilitiesApplication） |
 | Still Here | `https://uniiqcode.com/still-here/` | Still Here｜古いスマホを時計・雨予報・ラジオに | `WebApplication`（UtilitiesApplication）。仕様は `docs/still-here.md` |
+| 居酒屋メニューの翻訳 | `https://uniiqcode.com/izakaya-menu/` | Izakaya Menu Translator｜居酒屋メニューの翻訳 | `WebApplication`（UtilitiesApplication）。使う人が外国人なので HTML は英語。仕様は `docs/izakaya-menu.md` |
 | 業スー酒場 | `https://uniiqcode.com/gyosu-sakaba/` | （別のリポジトリ。`uniiqcode/gyosu-sakaba` の `docs/seo.md`） | `ItemList` |
 | コンビニ24H | `https://uniiqcode.com/konbini-24h/`（日本語・韓国語・繁体字・英語） | （別のリポジトリ。`uniiqcode/konbini-24h` の `docs/seo.md`） | `ItemList`＋`VideoObject` |
 | 花しらべ | `https://uniiqcode.com/hana-shirabe/` | （別のリポジトリ。`uniiqcode/hana-shirabe`） | — |
