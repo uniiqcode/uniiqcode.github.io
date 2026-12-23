@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Moon｜今いる場所から見える月を画面いっぱいに</title>
+<meta name="description" content="今いる場所の空に見える月を、満ち欠けも傾きもそのままに画面いっぱいに映す無料のウェブアプリ。NASAの月面データを使い、望遠鏡で覗いたような大気のゆらぎも再現。1時間ごとに計算し直します。">
+<link rel="canonical" href="https://uniiqcode.com/moon/">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<meta name="application-name" content="The Moon">
+<meta name="apple-mobile-web-app-title" content="The Moon">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="Uniiqcode">
+<meta property="og:title" content="The Moon｜今いる場所から見える月を画面いっぱいに">
+<meta property="og:description" content="今いる場所の空に見える月を、満ち欠けも傾きもそのままに画面いっぱいに映す無料のウェブアプリ。NASAの月面データを使い、望遠鏡で覗いたような大気のゆらぎも再現。1時間ごとに計算し直します。">
+<meta property="og:url" content="https://uniiqcode.com/moon/">
+<meta property="og:image" content="https://uniiqcode.com/moon/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="黒い背景に浮かぶ、欠けた月">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"The Moon","url":"https://uniiqcode.com/moon/","applicationCategory":"UtilitiesApplication","operatingSystem":"iOS, Android, Web","inLanguage":"ja","description":"今いる場所の空に見える月を、満ち欠けも傾きもそのままに画面いっぱいに映す無料のウェブアプリ。NASAの月面データを使い、望遠鏡で覗いたような大気のゆらぎも再現。1時間ごとに計算し直します。","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
+</script>
+<style>
+  /* --bg・--fg は app.js の TONES（1時間ごとの背景と輝度）から入る */
+  :root { --bg: #000; --fg: #d6d6d6;
+    --hg-accent: var(--fg); --hg-btn-bg: transparent; --hg-card: var(--bg); --hg-ink: var(--fg); --hg-sub: var(--fg);
+    --hg-line: var(--fg); --hg-field: var(--bg); --hg-on-accent: var(--bg); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden;
+    font: 15px/1.6 -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  #moon { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* 説明は、画面に触れた時だけ下に出す */
+  #panel { position: fixed; left: 0; right: 0; bottom: 0; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s;
+    padding: 56px max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: linear-gradient(transparent, var(--bg) 45%); }
+  #panel.show { opacity: 1; visibility: visible; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; max-width: 900px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 13px; font-weight: 400; }
+  p { margin: 0; }
+  #phase { font-size: 20px; }
+  #time, .credit { font-size: 12px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  fieldset { display: flex; align-items: center; border: 0; margin: 0; padding: 0; }
+  legend { float: left; margin-right: 8px; padding: 0; font-size: 13px; }
+  label { position: relative; }
+  label input { position: absolute; opacity: 0; }
+  label span, #full { display: block; min-height: 40px; padding: 7px 12px; border: 1px solid; background: transparent; color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; }
+  label + label span { border-left: 0; }
+  #full { border-radius: 6px; }
+  #full[hidden] { display: none; }
+  label input:checked + span { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  label input:focus-visible + span, #full:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  #message { position: fixed; top: 50%; left: 24px; right: 24px; text-align: center; transform: translateY(-50%); pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="moon" role="img" aria-label="今の月"></canvas>
+<p id="message">月を準備しています</p>
+<section id="panel" aria-label="月の説明と設定">
+  <div class="row">
+    <div>
+      <h1>The Moon</h1>
+      <p id="phase"></p>
+      <p id="detail"></p>
+      <p id="where"></p>
+      <p id="time"></p>
+    </div>
+    <div class="tools" id="tools">
+      <fieldset>
+        <legend>ゆらぎ</legend>
+        <label><input type="radio" name="seeing" value="off"><span>なし</span></label>
+        <label><input type="radio" name="seeing" value="low"><span>弱</span></label>
+        <label><input type="radio" name="seeing" value="mid"><span>中</span></label>
+        <label><input type="radio" name="seeing" value="high"><span>強</span></label>
+      </fieldset>
+      <button id="full" type="button" hidden>全画面</button>
+    </div>
+  </div>
+  <div class="row"><p class="credit">月面: NASA’s Scientific Visualization Studio（LRO）</p><p class="credit">位置情報は端末の中だけで使います</p></div>
+</section>
+<script src="lib/astronomy.browser.min.js"></script>
+<script src="sky.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+<script src="../assets/home-guide.js" data-app="The Moon" data-url="https://uniiqcode.com/moon/" data-target="#tools" defer></script>
+</body>
+</html>
