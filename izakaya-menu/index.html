@@ -27,7 +27,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Izakaya Menu Translator", "alternateName": "居酒屋メニューの翻訳", "url": "https://uniiqcode.com/izakaya-menu/", "description": "Photograph a Japanese izakaya menu and get menu images in your language, made by your own AI app (ChatGPT or Gemini). The original Japanese stays, so you can point to order. 居酒屋のメニューを撮って、外国語のメニュー画像にする無料のウェブアプリ。", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (Web browser)", "inLanguage": ["en", "zh-Hans", "zh-Hant", "ko", "ja"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}, "isPartOf": {"@type": "WebSite", "name": "Uniiqcode", "url": "https://uniiqcode.com/"}}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FBF7F0">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <!--
@@ -43,6 +43,7 @@
 <main>
   <h1 data-t="title">Izakaya Menu Translator</h1>
   <p class="lead" data-t="lead">Photograph a Japanese menu and turn it into menu images in your language, using your own AI app.</p>
+  <p class="notice" data-t="notice">AI interprets the menu, so the result may differ from what the restaurant intended.</p>
 
   <section>
     <label for="target" class="step" data-t="target">1. Language of the images</label>
@@ -82,7 +83,7 @@
     <li data-t="notePrivacy">Your photo is not sent to this site. It goes only to the app you choose.</li>
   </ul>
 </main>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 <!-- 右上の i: ホーム画面に追加する方法(uniiqcode のアプリ共通、assets/home-guide.js)。
      言葉は app.js が決めた <html lang> から選ばれるので、app.js の後に置く -->
 <script src="../assets/home-guide.js" data-app="Izakaya Menu" data-url="https://uniiqcode.com/izakaya-menu/" data-target="header" defer></script>

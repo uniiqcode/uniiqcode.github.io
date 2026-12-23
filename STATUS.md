@@ -12,7 +12,7 @@
 | ゲーム | `games/`（ソリティア・フリーセル・数独・蘇州） | 公開中 |
 | ここの天気 | `weather/` | 公開中 |
 | Still Here | `still-here/` | 公開中（2026-11-10〜）。仕様は `docs/still-here.md` |
-| 居酒屋メニューの翻訳 | `izakaya-menu/` | 作業ブランチ（`main` に入ると公開）。仕様は `docs/izakaya-menu.md` |
+| 居酒屋メニューの翻訳 | `izakaya-menu/` | 公開中（2026-12-24〜）。仕様は `docs/izakaya-menu.md` |
 
 ## 今の状況
 
