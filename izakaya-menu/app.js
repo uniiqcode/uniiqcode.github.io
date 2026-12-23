@@ -1,6 +1,6 @@
 // 居酒屋メニューの翻訳(docs/izakaya-menu.md)
-import { buildPrompt } from './prompt.js?v=2';
-import { UI } from './i18n.js?v=4';
+import { buildPrompt } from './prompt.js?v=3';
+import { UI } from './i18n.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const MAX_EDGE = 2400; // 手書きの小さい字が読める大きさを保ちつつ、送る容量を抑える
