@@ -48,3 +48,5 @@ header { align-items: center; gap: 12px; }
 /* お店の人の確認用の画像も作る */
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; cursor: pointer; }
 .check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--red); }
+/* 感想を送る */
+#feedback { margin-top: 16px; }

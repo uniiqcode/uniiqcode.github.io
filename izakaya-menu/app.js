@@ -1,6 +1,7 @@
 // 居酒屋メニューの翻訳(docs/izakaya-menu.md)
 import { buildPrompt } from './prompt.js?v=3';
-import { UI } from './i18n.js?v=5';
+import { GOATCOUNTER, FEEDBACK_URL } from './config.js?v=1';
+import { UI } from './i18n.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const MAX_EDGE = 2400; // 手書きの小さい字が読める大きさを保ちつつ、送る容量を抑える
@@ -153,6 +154,24 @@ async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
 
+// 訪問者数と、共有・開くボタンの利用回数を数える(GoatCounter)。設定が空なら何もしない
+function count(action) {
+  const ai = document.querySelector('[name=ai]:checked').value;
+  window.goatcounter?.count?.({ path: `izakaya-menu-${action}-${ai}`, title: `izakaya-menu ${action} ${ai}`, event: true });
+}
+if (GOATCOUNTER) {
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.js';
+  s.dataset.goatcounter = `${GOATCOUNTER}/count`;
+  document.head.append(s);
+  $('countNote').hidden = false;
+}
+if (FEEDBACK_URL) {
+  $('feedback').href = FEEDBACK_URL;
+  $('feedback').hidden = false;
+}
+
 async function share() {
   const text = prompt();
   const copied = copy(text); // 写真しか届かないアプリのために、必ずコピーもしておく
@@ -164,6 +183,7 @@ async function share() {
   }
   try {
     await navigator.share(data);
+    count('share');
     setStatus(await copied ? 'shared' : 'copyFailed');
   } catch (err) {
     if (err.name !== 'AbortError') setStatus(await copied ? 'noShare' : 'copyFailed');
@@ -174,7 +194,7 @@ $('camera').addEventListener('change', onPick);
 $('album').addEventListener('change', onPick);
 $('share').addEventListener('click', share);
 $('copy').addEventListener('click', async () => setStatus(await copy(prompt()) ? 'copied' : 'copyFailed'));
-$('open').addEventListener('click', () => copySync(prompt())); // 開いた先ですぐ貼り付けられるように
+$('open').addEventListener('click', () => { copySync(prompt()); count('open'); }); // 開いた先ですぐ貼り付けられるように
 document.querySelectorAll('[name=ai]').forEach((el) => el.addEventListener('change', () => {
   try { localStorage.setItem('izakaya-menu-ai', el.value); } catch { /* 覚えられなくても使える */ }
   statusKey = '';
@@ -193,3 +213,5 @@ try { // 前に選んだAIに戻す
 } catch { /* 覚えられない設定なら ChatGPT から始める */ }
 $('target').value = firstTarget(device);
 render();
+// ホーム画面の案内(共通の部品)に無い言語は英語にする。指定しないと日本語になる
+$('homeGuide').dataset.lang = /^(ja|ko|zh)/.test(ui) ? ui : 'en';
