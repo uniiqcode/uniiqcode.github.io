@@ -1,7 +1,7 @@
 # uniiqcode.github.io で作業する時の決まり
 
 - **作業を始める前に `STATUS.md` を読む。** 状況が変わったら、終わる前に `STATUS.md` を更新する。
-- このリポジトリは uniiqcode.com（GitHub Pages）の本体。トップページ・ゲーム（`games/`）・ここの天気（`weather/`）・Still Here（`still-here/`）を公開している。全体の説明は `README.md`。
+- このリポジトリは uniiqcode.com（GitHub Pages）の本体。トップページ・ゲーム（`games/`）・ここの天気（`weather/`）・Still Here（`still-here/`）・居酒屋メニューの翻訳（`izakaya-menu/`）を公開している。全体の説明は `README.md`。
 - `main` に入ると数分で公開される。PR のマージ ＝ 公開。
 
 ## このリポジトリだけの決まり
@@ -21,4 +21,5 @@
 | ページの追加・ロゴ・ドメイン | `README.md` |
 | 検索対策 | `docs/seo.md` |
 | Still Here の仕様 | `docs/still-here.md` |
+| 居酒屋メニューの翻訳の仕様 | `docs/izakaya-menu.md` |
 | ロゴ・アイコンの作り直し | `tools/*/README.md` |
