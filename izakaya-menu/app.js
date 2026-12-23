@@ -1,6 +1,6 @@
 // 居酒屋メニューの翻訳(docs/izakaya-menu.md)
 import { buildPrompt } from './prompt.js?v=1';
-import { UI } from './i18n.js?v=1';
+import { UI } from './i18n.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const MAX_EDGE = 2400; // 手書きの小さい字が読める大きさを保ちつつ、送る容量を抑える
@@ -21,6 +21,11 @@ const TARGETS = [
   ['pt', 'Português', 'Portuguese'],
   ['ru', 'Русский', 'Russian'],
 ];
+// 選べるAI。共有先はページから指定できないので、案内の文言と「開く」ボタンの行き先に使う
+const AI = {
+  chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/' },
+  gemini: { name: 'Gemini', url: 'https://gemini.google.com/app' },
+};
 const englishName = { ja: 'Japanese' };
 
 // 端末の言語コードを、このページで使うコードにそろえる(zh-TW → zh-Hant など)
@@ -53,7 +58,8 @@ let photoUrl = '';
 let statusKey = '';
 
 const has = (code) => TARGETS.some(([c]) => c === code);
-const t = (key) => UI[ui][key];
+const ai = () => AI[document.querySelector('[name=ai]:checked').value];
+const t = (key) => UI[ui][key].replaceAll('{ai}', ai().name);
 const prompt = () => {
   // 画面が英語でも、スマホの言語が分かっていれば報告はその言語で書かせる
   const report = ui === 'en' && has(device) ? device : ui;
@@ -70,6 +76,7 @@ function render() {
   document.title = `${t('title')}｜Uniiqcode`;
   $('uiLang').value = ui;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  $('open').href = ai().url;
   setStatus(statusKey);
 }
 
@@ -156,6 +163,12 @@ $('camera').addEventListener('change', onPick);
 $('album').addEventListener('change', onPick);
 $('share').addEventListener('click', share);
 $('copy').addEventListener('click', async () => setStatus(await copy(prompt()) ? 'copied' : 'copyFailed'));
+$('open').addEventListener('click', () => copySync(prompt())); // 開いた先ですぐ貼り付けられるように
+document.querySelectorAll('[name=ai]').forEach((el) => el.addEventListener('change', () => {
+  try { localStorage.setItem('izakaya-menu-ai', el.value); } catch { /* 覚えられなくても使える */ }
+  statusKey = '';
+  render();
+}));
 $('target').addEventListener('change', () => { targetChosen = true; });
 $('uiLang').addEventListener('change', (e) => {
   ui = e.target.value;
@@ -163,5 +176,9 @@ $('uiLang').addEventListener('change', (e) => {
   render();
 });
 
+try { // 前に選んだAIに戻す
+  const saved = localStorage.getItem('izakaya-menu-ai');
+  if (AI[saved]) document.querySelector(`[name=ai][value=${saved}]`).checked = true;
+} catch { /* 覚えられない設定なら ChatGPT から始める */ }
 $('target').value = has(device) ? device : 'en'; // 日本語のスマホは英語から始める
 render();
