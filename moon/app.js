@@ -4,13 +4,20 @@
  */
 (function () {
   'use strict';
-  var HOUR = 3600 * 1000;
   var TOKYO = { lat: 35.68, lon: 139.77 };
   var FILL = 0.96;                       // 画面の短い辺に対する月の直径
   var FRAME = 1000 / 30;                 // ゆらぎは1秒30コマ（電池のため）
   var LEVELS = { off: 0, low: 0.55, mid: 1, high: 1.9 };
+  // 0〜23時の固定表: [背景の明るさ, 月の輝度]（0〜1）。Still Here の COLORS と同じ考え方で、計算はしない。
+  // 6〜18時は明るい背景、20〜4時は黒。深夜は寝室でまぶしくないよう月も暗くする（いちばん暗いのは2時）
+  var TONES = [
+    [0, 0.40], [0, 0.34], [0, 0.30], [0, 0.34], [0, 0.42], [0.12, 0.65],           //  0〜 5時 深夜・夜明け前
+    [0.50, 1], [0.63, 1], [0.70, 1], [0.74, 1], [0.75, 1], [0.76, 1],              //  6〜11時 朝
+    [0.76, 1], [0.76, 1], [0.75, 1], [0.73, 1], [0.68, 1], [0.58, 1],              // 12〜17時 昼・夕方
+    [0.40, 1], [0.08, 0.95], [0, 0.85], [0, 0.75], [0, 0.62], [0, 0.50]            // 18〜23時 夕暮れ・夜
+  ];
   var KEY_PLACE = 'uniiqcode-moon-place', KEY_LEVEL = 'uniiqcode-moon-seeing';
-  // 確認用: ?t=2026-12-24T18:00:00%2B09:00&lat=35.7&lon=139.7
+  // 確認用: ?t=2026-12-24T18:00:00%2B09:00&lat=35.7&lon=139.7（?h=13 で、その時の背景と輝度だけを見る）
   var query = new URLSearchParams(location.search);
 
   var $ = function (id) { return document.getElementById(id); };
@@ -27,13 +34,26 @@
   var renderer, view, shownHour = -1, dirty = true, loadedSize = 0;
 
   function currentTime() { return query.has('t') ? new Date(query.get('t')) : new Date(); }
-  function hourOf(ms) { return Math.floor(ms / HOUR); }
+  function hourOf(ms) { return Math.floor((ms / 60000 - new Date(ms).getTimezoneOffset()) / 60); }  // 端末の時刻での「時」
+
+  function gray(v) { var n = Math.round(v * 255); return 'rgb(' + n + ',' + n + ',' + n + ')'; }
+  function applyTone(date, smooth) {
+    var h = query.has('h') ? parseInt(query.get('h'), 10) : date.getHours();
+    var tone = TONES[h] || TONES[date.getHours()], sky = tone[0];
+    renderer.setTone(sky, tone[1], smooth);
+    var root = document.documentElement.style;
+    root.setProperty('--bg', gray(sky));
+    // 説明の文字: 明るい背景では黒に近く、夜は月の輝度に合わせて暗くする
+    root.setProperty('--fg', gray(sky > 0.45 ? 0.05 : sky > 0.2 ? 0.97 : 0.42 + 0.44 * tone[1]));
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', gray(sky));
+  }
 
   // ---- 計算と表示の更新 ----
   function update(smooth) {
     var date = currentTime(), at = place || TOKYO;
     view = window.moonView(date, at.lat, at.lon);
     shownHour = hourOf(Date.now());
+    applyTone(date, smooth);
     if (loadedSize) renderer.drawMoon(view, moonRadius(), smooth);
     dirty = true;
     showInfo(date);
