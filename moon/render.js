@@ -122,7 +122,9 @@
     v = max(0., v - 0.12 * sky) / (1. - 0.12 * sky);
     v = pow(v, 1. + 0.9 * sky) * level;
     v = 1. - (1. - sky) * (1. - v);
-    v += (hash(vec3(gl_FragCoord.xy, 1.)) - 0.5) / 255.;   // 暗い所の縞を消す
+    // 暗い所の縞を消す。真っ黒の所には足さない（夜の背景は、有機ELなら画素が消灯する完全な0にする）
+    if (v > 0.5 / 255.) v += (hash(vec3(gl_FragCoord.xy, 1.)) - 0.5) / 255.;
+    else v = 0.;
     color = vec4(vec3(v), 1.);
   }`;
 
