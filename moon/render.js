@@ -77,7 +77,8 @@
   uniform sampler2D now, before;
   uniform vec2 screen;
   uniform float size, radius, time, amount, fade;
-  uniform float sky, level;    // 背景の明るさと、月の輝度（app.js の TONES）
+  uniform vec3 skyTop, skyMid, skyLow;   // 空の色: 画面の上・中央・下（app.js の SKY）
+  uniform float level;                   // 月の輝度（app.js の LEVEL）
   out vec4 color;
 
   float hash(vec3 p) {
@@ -98,8 +99,11 @@
 
   void main() {
     vec2 q = (gl_FragCoord.xy - 0.5 * screen) / radius;
-    float d = length(q);
-    if (d > 1.03) { color = vec4(vec3(sky), 1.); return; }
+    float d = length(q), y = gl_FragCoord.y / screen.y;
+    vec3 sky = y > 0.5 ? mix(skyMid, skyTop, y * 2. - 1.) : mix(skyLow, skyMid, y * 2.);
+    // 色の縞を消す細かい点。真っ黒の所には足さない（夜の背景は、有機ELなら画素が消灯する完全な0にする）
+    float grain = (hash(vec3(gl_FragCoord.xy, 1.)) - 0.5) / 255.;
+    if (d > 1.03) { color = vec4(sky + grain * step(0.5 / 255., sky), 1.); return; }
 
     // 大気のゆらぎ: 全体の揺れ ＋ 風に流れる大きなうねり ＋ 細かいさざ波
     vec2 wind = vec2(0.55, 0.16) * time;
@@ -119,13 +123,12 @@
     }
     float v = sum / weight;
     // 昼は空の明るさが月に重なる: 影の側と地球照は空に溶け、海の模様は淡く残る
-    v = max(0., v - 0.12 * sky) / (1. - 0.12 * sky);
-    v = pow(v, 1. + 0.9 * sky) * level;
-    v = 1. - (1. - sky) * (1. - v);
-    // 暗い所の縞を消す。真っ黒の所には足さない（夜の背景は、有機ELなら画素が消灯する完全な0にする）
-    if (v > 0.5 / 255.) v += (hash(vec3(gl_FragCoord.xy, 1.)) - 0.5) / 255.;
-    else v = 0.;
-    color = vec4(vec3(v), 1.);
+    float bright = dot(sky, vec3(0.2126, 0.7152, 0.0722));
+    v = max(0., v - 0.12 * bright) / (1. - 0.12 * bright);
+    v = pow(v, 1. + 0.9 * bright) * level;
+    vec3 c = 1. - (1. - sky) * (1. - v);
+    vec3 lit = step(0.5 / 255., c);
+    color = vec4((c + grain) * lit, 1.);
   }`;
 
   function program(gl, frag) {
@@ -147,7 +150,7 @@
     if (!gl) throw new Error('webgl2');
     var moonProg = program(gl, MOON), scopeProg = program(gl, SCOPE);
     var maps = null, now = null, before = null, size = 0, radius = 0, fadeStart = -1e9;
-    var tone = [0, 0], toneFrom = [0, 0], toneStart = -1e9;
+    var tone = [], toneFrom = [], toneStart = -1e9;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -211,14 +214,16 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    // 背景の明るさと月の輝度。smooth が true なら4秒かけて変える
+    // 空の色（上・中央・下の RGB を並べた9個、0〜1）と月の輝度。smooth が true なら4秒かけて変える
     this.setTone = function (sky, level, smooth) {
-      toneFrom = toneAt(performance.now()); tone = [sky, level];
+      var next = sky.concat(level);
+      if (String(next) === String(tone)) return;
+      toneFrom = tone.length ? toneAt(performance.now()) : next; tone = next;
       toneStart = smooth ? performance.now() : -1e9;
     };
     function toneAt(ms) {
       var f = Math.max(0, Math.min(1, (ms - toneStart) / 4000));
-      return [0, 1].map(function (i) { return toneFrom[i] + (tone[i] - toneFrom[i]) * f; });
+      return tone.map(function (v, i) { return toneFrom[i] + (v - toneFrom[i]) * f; });
     }
 
     this.drawScreen = function (ms, amount) {
@@ -237,8 +242,8 @@
       gl.uniform1f(scopeProg.at('amount'), amount);
       gl.uniform1f(scopeProg.at('fade'), Math.max(0, fade));
       var t = toneAt(ms);
-      gl.uniform1f(scopeProg.at('sky'), t[0]);
-      gl.uniform1f(scopeProg.at('level'), t[1]);
+      ['skyTop', 'skyMid', 'skyLow'].forEach(function (k, i) { gl.uniform3fv(scopeProg.at(k), t.slice(i * 3, i * 3 + 3)); });
+      gl.uniform1f(scopeProg.at('level'), t[9]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     this.fading = function () { return !!before || performance.now() - toneStart < 4200; };

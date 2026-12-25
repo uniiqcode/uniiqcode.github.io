@@ -1,6 +1,6 @@
 /*
  * The Moon - 画面の動き（仕様: docs/moon.md）
- * 位置 → 月の向きの計算（sky.js）→ 描画（render.js）を、毎正時（1時間に1回）くり返す。
+ * 位置 → 月の向きの計算（sky.js）→ 描画（render.js）を、毎正時（1時間に1回）くり返す。空の色だけは30秒ごと。
  */
 (function () {
   'use strict';
@@ -8,16 +8,20 @@
   var FILL = 0.96;                       // 画面の短い辺に対する月の直径
   var FRAME = 1000 / 30;                 // ゆらぎは1秒30コマ（電池のため）
   var LEVELS = { off: 0, low: 0.55, mid: 1, high: 1.9 };
-  // 0〜23時の固定表: [背景の明るさ, 月の輝度]（0〜1）。Still Here の COLORS と同じ考え方で、計算はしない。
-  // 6〜18時は明るい背景、20〜5時は完全な黒（0 = 発色なし）。深夜は寝室でまぶしくないよう月も暗くする（いちばん暗いのは2時）
-  var TONES = [
-    [0, 0.62], [0, 0.58], [0, 0.55], [0, 0.58], [0, 0.62], [0, 0.70],              //  0〜 5時 深夜・夜明け前
-    [0.50, 1], [0.63, 1], [0.70, 1], [0.74, 1], [0.75, 1], [0.76, 1],              //  6〜11時 朝
-    [0.76, 1], [0.76, 1], [0.75, 1], [0.73, 1], [0.68, 1], [0.58, 1],              // 12〜17時 昼・夕方
-    [0.40, 1], [0.08, 0.95], [0, 0.90], [0, 0.84], [0, 0.76], [0, 0.68]            // 18〜23時 夕暮れ・夜
-  ];
+  // 空の色: [太陽の高さ（度）, 画面の上, 中央, 下（地平線の側）]。間はなめらかにつなぐ。晴れた空の色で、雲や雨は反映しない。
+  // 朝は桃色寄り、夕方は橙色寄り。太陽が10度より高い時は朝夕同じ
+  var NIGHT = [[-14, '#000000', '#000000', '#000000'], [-10, '#02040a', '#050a18', '#0d1326']];
+  var DAY = [[10, '#3f7fca', '#7fb0de', '#d2dfe4'], [25, '#2f74c8', '#5b9bdc', '#a6cdee'], [50, '#2468be', '#468cd6', '#8abdea']];
+  var SKY = {
+    morning: NIGHT.concat([[-6, '#0d1838', '#2b3562', '#86586c'], [-3, '#213a6e', '#75709c', '#e4967f'],
+      [0, '#4470aa', '#ad9fb8', '#f7b38a'], [4, '#4a80c0', '#a3b9d2', '#f6d6ae']], DAY),
+    evening: NIGHT.concat([[-6, '#0b1434', '#2a2a58', '#8a4640'], [-3, '#1b2e62', '#6a587f', '#dd7440'],
+      [0, '#375a96', '#a88a96', '#f39448'], [4, '#4577b6', '#aab2bf', '#f6c680']], DAY)
+  };
+  // 月の輝度（0〜23時）。深夜は寝室でまぶしくないよう暗くする（いちばん暗いのは2時）。空が明るい時は1に近づける
+  var LEVEL = [0.62, 0.58, 0.55, 0.58, 0.62, 0.70, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.95, 0.90, 0.84, 0.76, 0.68];
   var KEY_PLACE = 'uniiqcode-moon-place', KEY_LEVEL = 'uniiqcode-moon-seeing';
-  // 確認用: ?t=2026-12-24T18:00:00%2B09:00&lat=35.7&lon=139.7（?h=13 で、その時の背景と輝度だけを見る）
+  // 確認用: ?t=2026-12-24T18:00:00%2B09:00&lat=35.7&lon=139.7
   var query = new URLSearchParams(location.search);
 
   var $ = function (id) { return document.getElementById(id); };
@@ -36,16 +40,40 @@
   function currentTime() { return query.has('t') ? new Date(query.get('t')) : new Date(); }
   function hourOf(ms) { return Math.floor((ms / 60000 - new Date(ms).getTimezoneOffset()) / 60); }  // 端末の時刻での「時」
 
-  function gray(v) { var n = Math.round(v * 255); return 'rgb(' + n + ',' + n + ',' + n + ')'; }
-  function applyTone(date, smooth) {
-    var h = query.has('h') ? parseInt(query.get('h'), 10) : date.getHours();
-    var tone = TONES[h] || TONES[date.getHours()], sky = tone[0];
-    renderer.setTone(sky, tone[1], smooth);
-    var root = document.documentElement.style;
-    root.setProperty('--bg', gray(sky));
-    // 説明の文字: 明るい背景では黒に近く、夜は月の輝度に合わせて暗くする
-    root.setProperty('--fg', gray(sky > 0.45 ? 0.05 : sky > 0.2 ? 0.97 : 0.42 + 0.44 * tone[1]));
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', gray(sky));
+  function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); }
+  function css(c) { return 'rgb(' + c.map(function (v) { return Math.round(v * 255); }).join(',') + ')'; }
+  function luminance(c) {
+    var l = c.map(function (v) { return v <= 0.04 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+  }
+  // 太陽の高さから、空の色（上・中央・下の RGB、9個）を出す
+  function skyColor(sun) {
+    var table = sun.rising ? SKY.morning : SKY.evening, i = 1;
+    var alt = Math.max(table[0][0], Math.min(table[table.length - 1][0], sun.altitude));
+    while (alt > table[i][0]) i++;
+    var p = table[i - 1], q = table[i], f = (alt - p[0]) / (q[0] - p[0]);
+    return [1, 2, 3].reduce(function (all, k) {
+      var x = hexRgb(p[k]), y = hexRgb(q[k]);
+      return all.concat(x.map(function (v, j) { return v + (y[j] - v) * f; }));
+    }, []);
+  }
+
+  // ---- 空の色と月の輝度（30秒ごと）。?h=17.5 のように書くと、今日のその時刻の空になる ----
+  function applySky(smooth) {
+    var date = currentTime(), at = place || TOKYO;
+    if (query.has('h')) { var h = +query.get('h') || 0; date.setHours(Math.floor(h), Math.round(h % 1 * 60), 0, 0); }
+    var hour = date.getHours();
+    // 深夜（21〜3時）は、白夜の土地でも必ず真っ黒にする
+    var sky = hour >= 21 || hour < 4 ? [0, 0, 0, 0, 0, 0, 0, 0, 0] : skyColor(window.sunAt(date, at.lat, at.lon));
+    var low = sky.slice(6), day = Math.min(1, luminance(sky.slice(3, 6)) / 0.15);
+    var level = LEVEL[hour] + (1 - LEVEL[hour]) * day;
+    renderer.setTone(sky, level, smooth);
+    var root = document.documentElement.style, light = luminance(low), n = 0.42 + 0.44 * level;
+    root.setProperty('--bg', css(low));
+    // 説明の文字: 明るい空では黒に近く、暗い空では白、夜は月の輝度に合わせて暗くする
+    root.setProperty('--fg', css(light > 0.18 ? [0.05, 0.05, 0.05] : light > 0.02 ? [1, 1, 1] : [n, n, n]));
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', css(sky.slice(0, 3)));
+    dirty = true;
   }
 
   // ---- 計算と表示の更新 ----
@@ -53,7 +81,7 @@
     var date = currentTime(), at = place || TOKYO;
     view = window.moonView(date, at.lat, at.lon);
     shownHour = hourOf(Date.now());
-    applyTone(date, smooth);
+    applySky(smooth);
     if (loadedSize) renderer.drawMoon(view, moonRadius(), smooth);
     dirty = true;
     showInfo(date);
@@ -190,11 +218,12 @@
     keepAwake();
     requestAnimationFrame(frame);
 
-    function hourly() {
-      if (!document.hidden && hourOf(Date.now()) !== shownHour) { update(true); locate(); }
+    function refresh() {
+      if (document.hidden) return;
+      if (hourOf(Date.now()) !== shownHour) { update(true); locate(); } else applySky(true);
     }
-    setInterval(hourly, 20 * 1000);
-    document.addEventListener('visibilitychange', function () { hourly(); keepAwake(); dirty = true; });
+    setInterval(refresh, 30 * 1000);
+    document.addEventListener('visibilitychange', function () { refresh(); keepAwake(); dirty = true; });
     if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
     window.addEventListener('resize', resize);
     // 描画の仕組みが端末の都合で止められたら、開き直す

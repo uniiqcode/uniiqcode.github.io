@@ -52,5 +52,17 @@
     };
   }
 
+  // 太陽の高さ（度）と、昇っている途中か（朝か夕方か）
+  function sunAt(date, lat, lon) {
+    var observer = new A.Observer(lat, lon, 0);
+    function altitude(ms) {
+      var time = A.MakeTime(new Date(ms)), eq = A.Equator(A.Body.Sun, time, observer, true, true);
+      return A.Horizon(time, observer, eq.ra, eq.dec, 'normal').altitude;
+    }
+    var now = altitude(+date);
+    return { altitude: now, rising: altitude(+date + 300000) > now };
+  }
+
   root.moonView = moonView;
+  root.sunAt = sunAt;
 })(typeof window !== 'undefined' ? window : globalThis);
