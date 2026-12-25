@@ -40,15 +40,12 @@
 
     function toBody(p) { return [dot(body[0], p), dot(body[1], p), dot(body[2], p)]; }
 
-    var eq = A.Equator(A.Body.Moon, time, observer, true, true);
-    var hor = A.Horizon(time, observer, eq.ra, eq.dec, 'normal');
     var prevNew = A.SearchMoonPhase(0, time, -31);
     return {
       right: toBody(right), up: toBody(up), toward: toBody(toward), sun: toBody(sun),
       lit: (1 + dot(toward, sun)) / 2,              // 光っている割合（0〜1）
       phase: A.MoonPhase(time),                     // 0=新月 90=上弦 180=満月 270=下弦
-      age: prevNew ? time.ut - prevNew.ut : NaN,    // 月齢（日）
-      altitude: hor.altitude, azimuth: hor.azimuth
+      age: prevNew ? time.ut - prevNew.ut : NaN     // 月齢（日）
     };
   }
 
@@ -63,6 +60,25 @@
     return { altitude: now, rising: altitude(+date + 300000) > now };
   }
 
+  // 今の月の高さ・方角と、次に昇る・沈む時刻と方角。up は月が出ているか
+  function moonPlace(date, lat, lon) {
+    var observer = new A.Observer(lat, lon, 0);
+    function at(time) {
+      var eq = A.Equator(A.Body.Moon, time, observer, true, true);
+      return A.Horizon(time, observer, eq.ra, eq.dec, 'normal');
+    }
+    function next(direction) {      // 極地などで3日以内に無い時は null
+      var t = A.SearchRiseSet(A.Body.Moon, observer, direction, A.MakeTime(date), 3);
+      return t && { date: t.date, azimuth: at(t).azimuth };
+    }
+    var now = at(A.MakeTime(date)), rise = next(1), set = next(-1);
+    return {
+      altitude: now.altitude, azimuth: now.azimuth, rise: rise, set: set,
+      up: rise && set ? set.date < rise.date : now.altitude > 0
+    };
+  }
+
   root.moonView = moonView;
+  root.moonPlace = moonPlace;
   root.sunAt = sunAt;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -103,14 +103,27 @@
   function direction(az) {
     return ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][Math.round(az / 45) % 8];
   }
+  function clock(date) { return date.getHours() + ':' + ('0' + date.getMinutes()).slice(-2); }
+  // 「18:42ごろ」。今日でない時は「あす」などを付ける
+  function around(date, now) {
+    var days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
+    return (days === 0 ? '' : days === 1 ? 'あす ' : (date.getMonth() + 1) + '月' + date.getDate() + '日 ') + clock(date) + 'ごろ';
+  }
+  // 月が今どこにあるか、次にいつどこから昇る（どこに沈む）か。30秒ごとに直す
+  function showPlace() {
+    var now = currentTime(), at = place || TOKYO, m = window.moonPlace(now, at.lat, at.lon);
+    $('where').textContent = m.up
+      ? '今、' + direction(m.azimuth) + 'の空に出ています（高さ ' + Math.max(0, Math.round(m.altitude)) + '°）'
+      : '今は出ていません';
+    var next = m.up ? m.set : m.rise;
+    $('next').textContent = !next ? ''
+      : around(next.date, now) + '、' + direction(next.azimuth) + (m.up ? 'に沈みます' : 'の空に昇ってきます');
+  }
   function showInfo(date) {
     $('phase').textContent = phaseName(view);
     $('detail').textContent = '月齢 ' + view.age.toFixed(1) + '　輝面 ' + Math.round(view.lit * 100) + '%';
-    $('where').textContent = view.altitude > 0
-      ? direction(view.azimuth) + 'の空、高さ ' + Math.round(view.altitude) + '°'
-      : '今は地平線の下（空には出ていません）';
-    var hm = date.getHours() + ':' + ('0' + date.getMinutes()).slice(-2);
-    $('time').textContent = hm + ' の月' + (place ? '（今いる場所）' : '（東京。位置情報を許可すると今いる場所の月になります）');
+    showPlace();
+    $('time').textContent = clock(date) + ' の月' + (place ? '（今いる場所）' : '（東京。位置情報を許可すると今いる場所の月になります）');
   }
 
   // ---- 位置。端末の中だけに持ち、どこにも送らない ----
@@ -220,7 +233,7 @@
 
     function refresh() {
       if (document.hidden) return;
-      if (hourOf(Date.now()) !== shownHour) { update(true); locate(); } else applySky(true);
+      if (hourOf(Date.now()) !== shownHour) { update(true); locate(); } else { applySky(true); showPlace(); }
     }
     setInterval(refresh, 30 * 1000);
     document.addEventListener('visibilitychange', function () { refresh(); keepAwake(); dirty = true; });
