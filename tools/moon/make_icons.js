@@ -6,7 +6,7 @@ const out = path.join(__dirname, '../../moon/icons/');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1000, height: 1000 } });
-  await p.addInitScript(() => localStorage.setItem('uniiqcode-moon-seeing', '"off"'));
+  await p.addInitScript(() => { localStorage.setItem('uniiqcode-moon-seeing', '"off"'); localStorage.setItem('uniiqcode-moon-color', '"gray"'); });
   await p.goto('http://localhost:8099/moon/?t=2026-12-16T18:00:00%2B09:00&lat=35.68&lon=139.77');
   await p.waitForFunction(() => document.getElementById('message').hidden);
   await p.waitForTimeout(1500);
