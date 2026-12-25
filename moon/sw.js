@@ -4,7 +4,7 @@
  * ファイルを変えたら CACHE_NAME の番号を上げる（地図を作り直した時も）。
  */
 const CACHE_PREFIX = 'uniiqcode-moon-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
 
 const APP_SHELL = [
   './', 'index.html', 'app.js', 'sky.js', 'render.js', 'lib/astronomy.browser.min.js', 'manifest.json',

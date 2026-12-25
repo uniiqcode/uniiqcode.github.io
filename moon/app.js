@@ -20,7 +20,9 @@
   };
   // 月の輝度（0〜23時）。深夜は寝室でまぶしくないよう暗くする（いちばん暗いのは2時）。空が明るい時は1に近づける
   var LEVEL = [0.62, 0.58, 0.55, 0.58, 0.62, 0.70, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.95, 0.90, 0.84, 0.76, 0.68];
-  var KEY_PLACE = 'uniiqcode-moon-place', KEY_LEVEL = 'uniiqcode-moon-seeing';
+  // 月の光の色: [月の高さ（度）, 色]。低い月ほど、光が空気の中を長く通って青が失われ、橙色になる
+  var MOONLIGHT = [[0, '#f08c42'], [3, '#f5a35a'], [7, '#f9bb78'], [14, '#fcd29c'], [25, '#fde2bb'], [45, '#feeed6'], [75, '#fdf4e6']];
+  var KEY_PLACE = 'uniiqcode-moon-place', KEY_LEVEL = 'uniiqcode-moon-seeing', KEY_COLOR = 'uniiqcode-moon-color';
   // 確認用: ?t=2026-12-24T18:00:00%2B09:00&lat=35.7&lon=139.7
   var query = new URLSearchParams(location.search);
 
@@ -35,6 +37,8 @@
   var level = load(KEY_LEVEL);
   if (!(level in LEVELS)) level = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'mid';
 
+  var color = load(KEY_COLOR) === 'gray' ? 'gray' : 'natural';
+
   var renderer, view, shownHour = -1, dirty = true, loadedSize = 0;
 
   function currentTime() { return query.has('t') ? new Date(query.get('t')) : new Date(); }
@@ -48,26 +52,37 @@
   }
   // 太陽の高さから、空の色（上・中央・下の RGB、9個）を出す
   function skyColor(sun) {
-    var table = sun.rising ? SKY.morning : SKY.evening, i = 1;
-    var alt = Math.max(table[0][0], Math.min(table[table.length - 1][0], sun.altitude));
+    return blend(sun.rising ? SKY.morning : SKY.evening, sun.altitude);
+  }
+  // 高さの表から、間をなめらかにつないだ色（RGB を並べた配列）を出す
+  function blend(table, altitude) {
+    var alt = Math.max(table[0][0], Math.min(table[table.length - 1][0], altitude)), i = 1;
     while (alt > table[i][0]) i++;
     var p = table[i - 1], q = table[i], f = (alt - p[0]) / (q[0] - p[0]);
-    return [1, 2, 3].reduce(function (all, k) {
-      var x = hexRgb(p[k]), y = hexRgb(q[k]);
+    return p.slice(1).reduce(function (all, hex, k) {
+      var x = hexRgb(hex), y = hexRgb(q[k + 1]);
       return all.concat(x.map(function (v, j) { return v + (y[j] - v) * f; }));
     }, []);
   }
+  // 月の光の色。グレーの時と、月が出ていない時は白。昼は空の青が重なって白く見えるので、太陽が高いほど白に近づける
+  function moonlight(date, at, sun) {
+    var moon = color === 'natural' && window.moonPlace(date, at.lat, at.lon);
+    if (!moon || !moon.up) return [1, 1, 1];
+    var white = Math.max(0, Math.min(1, (sun.altitude + 4) / 14));
+    return blend(MOONLIGHT, moon.altitude).map(function (v) { return v + (1 - v) * white; });
+  }
 
-  // ---- 空の色と月の輝度（30秒ごと）。?h=17.5 のように書くと、今日のその時刻の空になる ----
+  // ---- 空の色と、月の輝度・色（30秒ごと）。?h=17.5 のように書くと、今日のその時刻の空になる ----
   function applySky(smooth) {
     var date = currentTime(), at = place || TOKYO;
     if (query.has('h')) { var h = +query.get('h') || 0; date.setHours(Math.floor(h), Math.round(h % 1 * 60), 0, 0); }
     var hour = date.getHours();
     // 深夜（21〜3時）は、白夜の土地でも必ず真っ黒にする
-    var sky = hour >= 21 || hour < 4 ? [0, 0, 0, 0, 0, 0, 0, 0, 0] : skyColor(window.sunAt(date, at.lat, at.lon));
+    var sun = window.sunAt(date, at.lat, at.lon);
+    var sky = hour >= 21 || hour < 4 ? [0, 0, 0, 0, 0, 0, 0, 0, 0] : skyColor(sun);
     var low = sky.slice(6), day = Math.min(1, luminance(sky.slice(3, 6)) / 0.15);
     var level = LEVEL[hour] + (1 - LEVEL[hour]) * day;
-    renderer.setTone(sky, level, smooth);
+    renderer.setTone(sky, level, moonlight(date, at, sun), smooth);
     var root = document.documentElement.style, light = luminance(low), n = 0.42 + 0.44 * level;
     root.setProperty('--bg', css(low));
     // 説明の文字: 明るい空では黒に近く、暗い空では白、夜は月の輝度に合わせて暗くする
@@ -205,10 +220,14 @@
   });
   panel.addEventListener('click', function () { togglePanel(true); });
   panel.addEventListener('focusin', function () { togglePanel(true); });
-  Array.prototype.forEach.call(document.querySelectorAll('[name=seeing]'), function (r) {
-    r.checked = r.value === level;
-    r.addEventListener('change', function () { level = r.value; save(KEY_LEVEL, level); dirty = true; });
-  });
+  function choice(name, value, change) {
+    Array.prototype.forEach.call(document.querySelectorAll('[name=' + name + ']'), function (r) {
+      r.checked = r.value === value;
+      r.addEventListener('change', function () { change(r.value); });
+    });
+  }
+  choice('seeing', level, function (v) { level = v; save(KEY_LEVEL, v); dirty = true; });
+  choice('color', color, function (v) { color = v; save(KEY_COLOR, v); applySky(true); });
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
