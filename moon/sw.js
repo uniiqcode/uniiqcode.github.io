@@ -1,10 +1,12 @@
 /**
  * uniiqcode.com/moon/ - The Moon 用 Service Worker（範囲は moon/ のみ）
  * 画面のファイルは「保存した物をすぐ出し、裏で新しくする」。月面の地図は大きいので、一度保存したら取り直さない。
+ * GitHub Pages のファイルはブラウザに10分残るので、取り直す時は必ずサーバーに確かめる（no-cache）。
+ *   そうしないと、更新の直後に古いファイルが新しい CACHE_NAME の中に保存され、新旧が混ざる。
  * ファイルを変えたら CACHE_NAME の番号を上げる（地図を作り直した時も）。
  */
 const CACHE_PREFIX = 'uniiqcode-moon-';
-const CACHE_NAME = CACHE_PREFIX + 'v5';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 
 const APP_SHELL = [
   './', 'index.html', 'app.js', 'sky.js', 'render.js', 'lib/astronomy.browser.min.js', 'manifest.json',
@@ -13,7 +15,7 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -32,7 +34,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
     const cached = await cache.match(event.request, { ignoreSearch: true });
     if (cached && url.pathname.includes('/maps/')) return cached;
-    const network = fetch(event.request).then((response) => {
+    const network = fetch(event.request, { cache: 'no-cache' }).then((response) => {
       if (response.status === 200) cache.put(event.request, response.clone());
       return response;
     });
