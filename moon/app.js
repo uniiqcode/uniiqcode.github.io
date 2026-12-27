@@ -1,11 +1,13 @@
 /*
  * The Moon - 画面の動き（仕様: docs/moon.md）
- * 位置 → 月の向きの計算（sky.js）→ 描画（render.js）を、毎正時（1時間に1回）くり返す。空の色だけは30秒ごと。
+ * 位置 → 月の向きの計算（sky.js）→ 描画（render.js）を、5分ごとにくり返す。空の色だけは30秒ごと。
  */
 (function () {
   'use strict';
   var TOKYO = { lat: 35.68, lon: 139.77 };
   var FILL = 0.96;                       // 画面の短い辺に対する月の直径
+  var STEP = 5 * 60 * 1000;              // 月を計算し直す間隔。月は南の高い所で1時間に30度近く傾くので、1時間ごとでは粗い
+  var RELOCATE = 60 * 60 * 1000;         // 位置を取り直す間隔（電池のため、月より長くする）
   var FRAME = 1000 / 30;                 // ゆらぎは1秒30コマ（電池のため）
   var LEVELS = { off: 0, low: 0.55, mid: 1, high: 1.9 };
   // 空の色: [太陽の高さ（度）, 画面の上, 中央, 下（地平線の側）]。間はなめらかにつなぐ。晴れた空の色で、雲や雨は反映しない。
@@ -39,10 +41,10 @@
 
   var color = load(KEY_COLOR) === 'gray' ? 'gray' : 'natural';
 
-  var renderer, view, shownHour = -1, dirty = true, loadedSize = 0;
+  var renderer, view, shownStep = -1, locatedAt = 0, dirty = true, loadedSize = 0;
 
   function currentTime() { return query.has('t') ? new Date(query.get('t')) : new Date(); }
-  function hourOf(ms) { return Math.floor((ms / 60000 - new Date(ms).getTimezoneOffset()) / 60); }  // 端末の時刻での「時」
+  function stepOf(ms) { return Math.floor(ms / STEP); }
 
   function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); }
   function css(c) { return 'rgb(' + c.map(function (v) { return Math.round(v * 255); }).join(',') + ')'; }
@@ -95,7 +97,7 @@
   function update(smooth) {
     var date = currentTime(), at = place || TOKYO;
     view = window.moonView(date, at.lat, at.lon);
-    shownHour = hourOf(Date.now());
+    shownStep = stepOf(Date.now());
     applySky(smooth);
     if (loadedSize) renderer.drawMoon(view, moonRadius(), smooth);
     dirty = true;
@@ -144,6 +146,7 @@
   // ---- 位置。端末の中だけに持ち、どこにも送らない ----
   function locate() {
     if (fixed || !('geolocation' in navigator)) return;
+    locatedAt = Date.now();
     navigator.geolocation.getCurrentPosition(function (pos) {
       var next = { lat: +pos.coords.latitude.toFixed(2), lon: +pos.coords.longitude.toFixed(2) };
       var moved = !place || Math.abs(place.lat - next.lat) + Math.abs(place.lon - next.lon) > 0.2;
@@ -252,7 +255,8 @@
 
     function refresh() {
       if (document.hidden) return;
-      if (hourOf(Date.now()) !== shownHour) { update(true); locate(); } else { applySky(true); showPlace(); }
+      if (stepOf(Date.now()) !== shownStep) update(true); else { applySky(true); showPlace(); }
+      if (Date.now() - locatedAt >= RELOCATE) locate();
     }
     setInterval(refresh, 30 * 1000);
     document.addEventListener('visibilitychange', function () { refresh(); keepAwake(); dirty = true; });
